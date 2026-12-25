@@ -60,6 +60,7 @@ def process_one(worker_id: str) -> bool:
     except Exception:
         log.exception("job failed")
         db.rollback()
+        time.sleep(1)
         return True
     finally:
         db.close()
@@ -77,20 +78,28 @@ def run_worker(index: int = 0) -> None:
     signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__("_stop", True))
     worker_id = f"{socket.gethostname()[:20]}-{os.getpid()}-{index}"
     log.info("worker %s started (sandbox=%s)", worker_id, settings.sandbox)
-    conn = _listen_conn()
-    last_sweep = 0.0
     while not _stop:
-        if time.monotonic() - last_sweep > 30:
-            with session_scope() as db:
-                queue.fail_exhausted(db)
-            last_sweep = time.monotonic()
-        if process_one(worker_id):
-            continue
-        # idle: sleep until a NOTIFY arrives (or 5 s, to pick up stale jobs)
-        select.select([conn.fileno()], [], [], 5)
-        for _ in conn.notifies(timeout=0):
-            pass
-    conn.close()
+        try:
+            _work(worker_id)
+        except Exception:                 # e.g. a hosted database went to sleep and dropped the connection
+            log.exception("worker lost the database; reconnecting")
+            time.sleep(2)
+
+
+def _work(worker_id: str) -> None:
+    last_sweep = 0.0
+    with _listen_conn() as conn:
+        while not _stop:
+            if time.monotonic() - last_sweep > 30:
+                with session_scope() as db:
+                    queue.fail_exhausted(db)
+                last_sweep = time.monotonic()
+            if process_one(worker_id):
+                continue
+            # idle: sleep until a NOTIFY arrives (or 5 s, to pick up stale jobs)
+            select.select([conn.fileno()], [], [], 5)
+            for _ in conn.notifies(timeout=0):
+                pass
 
 
 def main() -> None:

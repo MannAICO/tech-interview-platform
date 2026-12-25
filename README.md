@@ -169,8 +169,8 @@ GitHub Actions runs the backend tests, the frontend build, both Docker builds an
 
 ## Deploy
 
-`render.yaml` is a Render Blueprint: one Docker web service (API, website and one embedded worker) plus a free
-PostgreSQL database. Set `PUBLIC_URL` to the service's URL so invite links point to it. In production the workers would
+`render.yaml` is a Render Blueprint: one Docker web service (API, website and one embedded worker). Set `DATABASE_URL`
+to any PostgreSQL database (use a direct, not pooled, connection: the app needs `LISTEN/NOTIFY`) and `PUBLIC_URL` to the service's URL so invite links point to it. In production the workers would
 run as their own service (`python -m app.jobs.worker`) with `SANDBOX=docker`.
 
 ## API
