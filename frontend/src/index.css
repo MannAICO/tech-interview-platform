@@ -165,3 +165,12 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-w
   .tbl td.actions { white-space: normal }
 }
 .editor-loading { color: #9aa6bf; padding: 14px; font-size: 13px }
+
+/* writing a problem */
+.tests-edit + .tests-edit { margin-top: 18px }
+.tests-edit p { margin: 0 0 8px }
+.test-edit { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start }
+.test-edit .row2 { width: 100% }
+.test-edit textarea { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px }
+.form-end { margin-top: 12px }
+.custom-bar { margin-bottom: 12px }

@@ -5,7 +5,7 @@ export interface User { id: string; name: string; role: 'interviewer' | 'admin' 
 export interface Session { token: string; user: User }
 export interface TestResult { index: number; verdict: Verdict; time_ms: number; memory_kb?: number; hidden: boolean; label: string; stdout?: string; stderr?: string; exit_code?: number | null }
 export interface Submission {
-  id: number; kind: 'run' | 'submit' | 'custom' | 'bench'; language: string; problem_id: string; status: 'queued' | 'running' | 'done' | 'failed'
+  id: number; kind: 'run' | 'submit' | 'custom' | 'check' | 'bench'; language: string; problem_id: string; status: 'queued' | 'running' | 'done' | 'failed'
   verdict: Verdict | null; passed: number | null; total: number | null; max_time_ms: number | null; max_memory_kb: number | null
   results: TestResult[]; message: string; queued_at: string; started_at: string | null; finished_at: string | null
   code?: string; backend?: string; worker?: string; custom_input?: string | null
@@ -15,8 +15,9 @@ export interface Problem {
   id: string; title: string; difficulty: 'easy' | 'medium' | 'hard'; tags: string[]; statement_md: string
   starter_code: Record<string, string>; time_limit_ms: number; memory_mb: number; examples: Example[]; hidden_count: number
   follow_ups?: string[]; expected_complexity?: string; hidden_labels?: string[]
+  custom?: boolean; ready?: boolean; check_submission_id?: number | null; hidden_tests?: Example[]
 }
-export interface ProblemRow { id: string; title: string; difficulty: string; tags: string[]; tests: number; hidden: number; expected_complexity: string }
+export interface ProblemRow { id: string; title: string; difficulty: string; tags: string[]; tests: number; hidden: number; expected_complexity: string; custom: boolean; ready: boolean }
 export interface InterviewRow {
   id: string; title: string; candidate_name: string; candidate_email: string; interviewer: string | null; problem_id: string
   problem_title: string; language: string; status: 'scheduled' | 'live' | 'completed' | 'cancelled'; duration_min: number

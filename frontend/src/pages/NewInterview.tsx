@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api, appConfig, post, type AppConfig, type Plan, type ProblemRow } from '../api'
 import { Card, CopyButton, Difficulty } from '../components/ui'
 
 export default function NewInterview() {
+  const [query] = useSearchParams()
   const [problems, setProblems] = useState<ProblemRow[]>([])
   const [cfg, setCfg] = useState<AppConfig | null>(null)
-  const [form, setForm] = useState({ candidate_name: '', candidate_email: '', title: 'Software Engineer, coding round', problem_id: 'two-sum', language: 'python', duration_min: 45 })
+  const [form, setForm] = useState({ candidate_name: '', candidate_email: '', title: 'Software Engineer, coding round', problem_id: query.get('problem') ?? 'two-sum', language: 'python', duration_min: 45 })
   const [jd, setJd] = useState('')
   const [plan, setPlan] = useState<Plan | null>(null)
   const [busy, setBusy] = useState(false)
@@ -65,6 +66,7 @@ export default function NewInterview() {
               <select value={form.problem_id} onChange={e => set('problem_id', e.target.value)}>
                 {problems.map(p => <option key={p.id} value={p.id}>{p.title} ({p.difficulty}, {p.tests} tests)</option>)}
               </select></label>
+            <Link className="small" to="/problems/new">+ Add your own problem</Link>
             <div className="row2">
               <label>Starting language<select value={form.language} onChange={e => set('language', e.target.value)}>
                 {cfg?.languages.map(l => <option key={l.key} value={l.key}>{l.label}</option>)}</select></label>

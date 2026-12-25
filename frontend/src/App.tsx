@@ -4,6 +4,7 @@ import Candidate from './pages/Candidate'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import NewInterview from './pages/NewInterview'
+import ProblemForm from './pages/ProblemForm'
 import Problems from './pages/Problems'
 import Review from './pages/Review'
 import Room from './pages/Room'
@@ -45,6 +46,8 @@ export default function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/new" element={<NewInterview />} />
         <Route path="/problems" element={<Problems />} />
+        <Route path="/problems/new" element={<ProblemForm />} />
+        <Route path="/problems/:id/edit" element={<ProblemForm />} />
         <Route path="/system" element={<System />} />
         <Route path="/interviews/:id/review" element={<Review />} />
       </Route>

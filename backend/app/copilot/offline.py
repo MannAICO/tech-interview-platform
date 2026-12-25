@@ -85,7 +85,7 @@ def follow_ups(problem: dict, facts: CodeFacts, submissions: list[dict], harder:
                     "why": "Memory limit exceeded in the latest run."})
     if facts.max_loop_depth >= 2 and not (last and last["verdict"] == "time_limit"):
         out.append({"question": "What's the time complexity of your nested loops? Would it scale to the largest input?",
-                    "why": f"Loops nested {facts.max_loop_depth} deep; the problem expects {problem['expected_complexity']}."})
+                    "why": f"Loops nested {facts.max_loop_depth} deep; the problem expects {problem['expected_complexity'] or 'no set complexity'}."})
     if facts.recursion:
         out.append({"question": "What happens to your recursion on a very deep input? Could you make it iterative?",
                     "why": f"Recursive function: {', '.join(facts.recursion)}."})
@@ -157,7 +157,7 @@ def summary(interview: dict, problems: dict[str, dict], submissions: list[dict],
     if not submits:
         solving.append("No final submission was made.")
     solving.append(f"Final code, estimated complexity: {facts.estimate}"
-                   f" (the problem expects {problems.get(interview['problem_id'], {}).get('expected_complexity', 'n/a')}).")
+                   f" (the problem expects {problems.get(interview['problem_id'], {}).get('expected_complexity') or 'no set complexity'}).")
 
     quality = [f"{facts.lines} lines, {facts.functions} function(s)."] + facts.notes[:4]
     testing = [f"{len(runs)} run(s) on examples or custom input before/between {len(submits)} submission(s)."]

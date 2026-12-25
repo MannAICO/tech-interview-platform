@@ -38,6 +38,11 @@ class Problem(Base):
     memory_mb: Mapped[int] = mapped_column(Integer, default=128)
     follow_ups: Mapped[list[str]] = mapped_column(JSONB, default=list)  # questions an interviewer can ask next
     expected_complexity: Mapped[str] = mapped_column(String(120), default="")
+    # interviewer-written problems: who wrote it, and whether it may be used yet. A problem saved with a reference
+    # solution stays a draft until that solution passes every test.
+    created_by: Mapped[Optional[str]] = mapped_column(ForeignKey("users.id"))
+    ready: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    check_submission_id: Mapped[Optional[int]] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -93,7 +98,7 @@ class Submission(Base):
     problem_id: Mapped[str] = mapped_column(ForeignKey("problems.id"))
     language: Mapped[str] = mapped_column(String(20))
     code: Mapped[str] = mapped_column(Text)
-    kind: Mapped[str] = mapped_column(String(10))                       # run | submit | custom | bench
+    kind: Mapped[str] = mapped_column(String(10))                       # run | submit | custom | check | bench
     custom_input: Mapped[Optional[str]] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(10), default="queued")   # queued | running | done | failed
     verdict: Mapped[Optional[str]] = mapped_column(String(20))
