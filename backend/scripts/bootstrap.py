@@ -65,7 +65,8 @@ def seed_demo_interview() -> None:
     with session_scope() as db:
         if db.execute(select(Interview).where(Interview.id == "INT-DEMO")).scalar_one_or_none():
             return
-        db.add(Interview(id="INT-DEMO", title="Backend Engineer, round 1", candidate_name="Sam Candidate",
+        starter = db.get(Problem, "two-sum").starter_code["python"]
+        db.add(Interview(id="INT-DEMO", title="Backend Engineer, round 1", candidate_name="Sam Candidate", code=starter,
                          candidate_email="sam@example.com", interviewer_id="USR-001", problem_id="two-sum",
                          language="python", duration_min=45, invite_hash=hash_invite(DEMO_INVITE),
                          invite_expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=3650)))

@@ -1,0 +1,31 @@
+{
+  "submissions": 1000,
+  "workers": 2,
+  "sandbox": "process",
+  "machine": "Linux x86_64, 2 CPU cores",
+  "drain_seconds": 191.8,
+  "throughput_per_second": 5.21,
+  "queue_wait_ms": {
+    "p50": 106216.1,
+    "p95": 179623.4,
+    "max": 191228.3
+  },
+  "run_ms": {
+    "p50": 251.1,
+    "p95": 555.7,
+    "max": 8030.0
+  },
+  "ran_exactly_once": true,
+  "all_finished": true,
+  "unexpected_verdicts": 0,
+  "mix": {
+    "correct": 729,
+    "wrong_answer": 152,
+    "crash": 99,
+    "infinite_loop": 20
+  },
+  "per_worker": {
+    "vm-30566-0": 513,
+    "vm-30567-1": 487
+  }
+}

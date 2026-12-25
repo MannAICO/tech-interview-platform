@@ -1,0 +1,27 @@
+# Render Blueprint: one web service (API + website + an embedded worker) and a free PostgreSQL database.
+services:
+  - type: web
+    name: tech-interview-platform
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: {name: interview-db, property: connectionString}
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PUBLIC_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: EMBEDDED_WORKER
+        value: "true"
+      - key: WORKERS
+        value: "1"
+      - key: SANDBOX
+        value: process
+      - key: DEMO_MODE
+        value: "true"
+databases:
+  - name: interview-db
+    plan: free

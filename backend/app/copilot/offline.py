@@ -136,14 +136,16 @@ def summary(interview: dict, problems: dict[str, dict], submissions: list[dict],
 
     timeline = []
     if start:
-        timeline.append(f"Started at {start:%H:%M} UTC.")
+        timeline.append(f"Started {start:%d %b %Y, %H:%M} UTC.")
     if first_run:
         timeline.append(f"First run {_mins(start, first_run)} in.")
     for s in submits:
-        timeline.append(f"Submitted {problems.get(s['problem_id'], {}).get('title', s['problem_id'])} in {s['language']}"
-                        f" at {_t(s['queued_at']):%H:%M}: {s['passed']}/{s['total']} tests ({s['verdict'].replace('_', ' ')}).")
+        when = _mins(start, _t(s['queued_at'])) or "before the start"
+        timeline.append(f"{when[0].upper() + when[1:]} in: submitted "
+                        f"{problems.get(s['problem_id'], {}).get('title', s['problem_id'])} ({s['language']}), "
+                        f"{s['passed']}/{s['total']} tests ({s['verdict'].replace('_', ' ')}).")
     if interview.get("ended_at"):
-        timeline.append(f"Ended at {_t(interview['ended_at']):%H:%M} UTC.")
+        timeline.append(f"Ended after {_mins(start, _t(interview['ended_at']))}.")
 
     solving = []
     for pid, s in by_problem.items():
