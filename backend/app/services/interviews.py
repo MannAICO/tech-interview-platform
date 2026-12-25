@@ -36,7 +36,8 @@ def new_id() -> str:
 def create(db: Session, user: User, title: str, candidate_name: str, candidate_email: str, problem_id: str,
            language: str, duration_min: int, job_description: str = "", plan: dict | None = None
            ) -> tuple[Interview, str]:
-    if not db.get(Problem, problem_id):
+    p = db.get(Problem, problem_id)
+    if not p or not p.ready:
         raise HTTPException(404, "Problem not found")
     check_language(language)
     token, token_hash = new_invite()
@@ -80,7 +81,7 @@ def change_problem(db: Session, iv: Interview, user: User, problem_id: str) -> P
     if iv.status in ("completed", "cancelled"):
         raise HTTPException(409, "Interview has ended")
     p = db.get(Problem, problem_id)
-    if not p:
+    if not p or not p.ready:
         raise HTTPException(404, "Problem not found")
     snapshot(db, iv, force=True)
     iv.problem_id, iv.code = problem_id, p.starter_code.get(iv.language, "")

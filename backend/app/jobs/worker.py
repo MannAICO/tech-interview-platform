@@ -35,6 +35,8 @@ def tests_for(db, sub: Submission) -> list[TestCase]:
                       .order_by(TestCaseRow.idx)).scalars().all()
     if sub.kind == "run":
         rows = [r for r in rows if not r.hidden]
+    if sub.kind == "check":                # the author checking their own tests may see all output
+        return [TestCase(r.input, r.expected, False, r.label) for r in rows]
     return [TestCase(r.input, r.expected, r.hidden, r.label) for r in rows]
 
 

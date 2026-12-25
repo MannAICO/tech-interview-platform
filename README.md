@@ -28,6 +28,8 @@ hiring decision.
 3. **Fair judging.** 7 problems with example tests the candidate sees and hidden tests, including large inputs
    (up to 200,000 numbers or an 800 × 800 grid), so an O(n²) solution gets *Time limit exceeded*. Expected outputs are
    computed from reference solutions, never typed by hand.
+   Interviewers can also **write their own problems**. If they add a solution, a worker runs it on every test in the
+   sandbox, and the problem stays a private draft until all tests pass, so a wrong test never reaches a candidate.
 4. **Job queue + separate workers.** Runs go into a PostgreSQL queue and separate worker processes take them, so
    candidate code never runs in the API process.
 5. **Live room over WebSockets.** The interviewer sees the candidate's code as they type, results arrive the moment
@@ -160,7 +162,7 @@ Demo candidate link: `/join/demo-candidate-link`.
 **Tests:**
 
 ```bash
-cd backend && pytest -q        # 50 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
+cd backend && pytest -q        # 53 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
 docker build -f sandbox/Dockerfile -t interview-sandbox:latest .
 DOCKER_SANDBOX_TEST=1 pytest tests/test_docker_sandbox.py      # the Docker sandbox (run in CI)
 ```
@@ -179,6 +181,8 @@ run as their own service (`python -m app.jobs.worker`) with `SANDBOX=docker`.
 |---|---|---|---|
 | `POST` | `/api/auth/login` | anyone | Interviewer sign-in (JWT) |
 | `GET` | `/api/problems`, `/api/problems/{id}` | staff | Problem bank (with hidden-test labels and follow-ups) |
+| `POST`, `PUT`, `DELETE` | `/api/problems`, `/api/problems/{id}` | staff | Write, fix or delete your own problem |
+| `POST` | `/api/problems/{id}/publish` | staff | Publish a draft (only if its solution passed every test) |
 | `POST` | `/api/problems/{id}/try` | staff | Run your own solution against a problem |
 | `GET`, `POST` | `/api/interviews` | staff | List / create interviews (returns the candidate link once) |
 | `GET` | `/api/interviews/{id}` | staff | Everything about one interview |
@@ -207,7 +211,7 @@ backend/app/
   api/routers/ staff.py, candidate.py, live.py (WebSocket)
   services/    interviews.py, views.py (what each side may see), audit.py
 backend/scripts/ bootstrap.py, stress.py
-backend/tests/   50 tests + Docker sandbox tests
+backend/tests/   53 tests + Docker sandbox tests
 frontend/        React + TypeScript: dashboard, new interview, live room, candidate room, review, problems, system
 sandbox/         Dockerfile for the throw-away run container
 ```
@@ -224,7 +228,7 @@ sandbox/         Dockerfile for the throw-away run container
   backed by the real test timings.
 - **Single API instance.** Rooms live in one process; several API instances would share results through the same
   `LISTEN/NOTIFY` channel but need sticky WebSocket routing or a pub/sub between them.
-- More languages (Java, C++), problem authoring in the UI, and plagiarism checks across submissions.
+- More languages (Java, C++) and plagiarism checks across submissions.
 
 ## Author
 

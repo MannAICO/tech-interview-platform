@@ -40,13 +40,17 @@ def problem(p: Problem, tests: list[TestCaseRow], for_candidate: bool) -> dict:
            "examples": public, "hidden_count": sum(t.hidden for t in tests)}
     if not for_candidate:
         out.update({"follow_ups": p.follow_ups, "expected_complexity": p.expected_complexity,
-                    "hidden_labels": [t.label for t in tests if t.hidden]})
+                    "hidden_labels": [t.label for t in tests if t.hidden], "custom": p.created_by is not None,
+                    "ready": p.ready, "check_submission_id": p.check_submission_id})
+        if p.created_by is not None:
+            out["hidden_tests"] = [{"label": t.label, "input": t.input, "expected": t.expected} for t in tests if t.hidden]
     return out
 
 
 def problem_row(p: Problem, test_count: int, hidden: int) -> dict:
     return {"id": p.id, "title": p.title, "difficulty": p.difficulty, "tags": p.tags,
-            "tests": test_count, "hidden": hidden, "expected_complexity": p.expected_complexity}
+            "tests": test_count, "hidden": hidden, "custom": p.created_by is not None, "ready": p.ready,
+            "expected_complexity": p.expected_complexity}
 
 
 def ends_at(iv: Interview) -> datetime | None:

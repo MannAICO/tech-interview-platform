@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -18,7 +18,7 @@ from ...jobs import queue
 from ...rooms.hub import hub
 from ...sandbox import backends, languages
 from ...security.auth import create_token, current_user, require, verify_password
-from ...services import audit, interviews as svc, views
+from ...services import audit, interviews as svc, problems as problem_svc, views
 from ...services.views import now
 
 router = APIRouter(prefix="/api")
@@ -61,26 +61,87 @@ def _tests(db: Session, problem_id: str) -> list[TestCaseRow]:
                       .order_by(TestCaseRow.idx)).scalars().all()
 
 
-def problem_list(db: Session) -> list[dict]:
+def problem_list(db: Session, drafts_of: User | None = None) -> list[dict]:
     counts: dict[str, tuple[int, int]] = {}
     for pid, hidden in db.execute(select(TestCaseRow.problem_id, TestCaseRow.hidden)).all():
         n, h = counts.get(pid, (0, 0))
         counts[pid] = (n + 1, h + int(hidden))
     order = {"easy": 0, "medium": 1, "hard": 2}
-    probs = db.execute(select(Problem)).scalars().all()
+    probs = [p for p in db.execute(select(Problem)).scalars()
+             if p.ready or (drafts_of and (drafts_of.role == "admin" or p.created_by == drafts_of.id))]
     return [views.problem_row(p, *counts.get(p.id, (0, 0)))
             for p in sorted(probs, key=lambda p: (order.get(p.difficulty, 3), p.title))]
 
 
 @router.get("/problems")
-def list_problems(db: Session = Depends(get_db), _: User = Depends(STAFF)) -> list[dict]:
-    return problem_list(db)
+def list_problems(drafts: bool = False, db: Session = Depends(get_db), user: User = Depends(STAFF)) -> list[dict]:
+    return problem_list(db, user if drafts else None)
+
+
+class TestIn(BaseModel):
+    input: str = Field("", max_length=65_536)
+    expected: str = Field(min_length=1, max_length=65_536)
+    label: str = Field("", max_length=80)
+
+    @field_validator("input", "expected", "label")
+    @classmethod
+    def no_nul(cls, v: str) -> str:
+        if "\x00" in v:
+            raise ValueError("Tests can't contain NUL characters")
+        return v
+
+
+class SolutionIn(BaseModel):
+    language: str
+    code: str = Field(max_length=60_000)
+
+
+class ProblemIn(BaseModel):
+    title: str = Field(min_length=3, max_length=120)
+    statement: str = Field(min_length=10, max_length=10_000)
+    difficulty: Literal["easy", "medium", "hard"] = "easy"
+    tags: list[str] = Field(default_factory=list, max_length=8)
+    examples: list[TestIn] = Field(min_length=1, max_length=5)
+    hidden: list[TestIn] = Field(default_factory=list, max_length=25)
+    starter_code: dict[str, str] = Field(default_factory=dict)
+    follow_ups: list[str] = Field(default_factory=list, max_length=10)
+    expected_complexity: str = Field("", max_length=120)
+    time_limit_ms: int = Field(2000, ge=500, le=5000)
+    solution: Optional[SolutionIn] = None
+
+
+def _saved(db: Session, p: Problem) -> dict:
+    db.commit()
+    return views.problem(p, _tests(db, p.id), for_candidate=False)
+
+
+@router.post("/problems")
+def create_problem(body: ProblemIn, db: Session = Depends(get_db), user: User = Depends(STAFF)) -> dict:
+    """Write your own problem. With a solution, it's a draft until the solution passes every test."""
+    return _saved(db, problem_svc.save(db, user, body))
+
+
+@router.put("/problems/{problem_id}")
+def update_problem(problem_id: str, body: ProblemIn, db: Session = Depends(get_db), user: User = Depends(STAFF)) -> dict:
+    return _saved(db, problem_svc.save(db, user, body, problem_id))
+
+
+@router.post("/problems/{problem_id}/publish")
+def publish_problem(problem_id: str, db: Session = Depends(get_db), user: User = Depends(STAFF)) -> dict:
+    return _saved(db, problem_svc.publish(db, user, problem_id))
+
+
+@router.delete("/problems/{problem_id}")
+def delete_problem(problem_id: str, db: Session = Depends(get_db), user: User = Depends(STAFF)) -> dict:
+    problem_svc.remove(db, user, problem_id)
+    db.commit()
+    return {"deleted": problem_id}
 
 
 @router.get("/problems/{problem_id}")
-def get_problem(problem_id: str, db: Session = Depends(get_db), _: User = Depends(STAFF)) -> dict:
+def get_problem(problem_id: str, db: Session = Depends(get_db), user: User = Depends(STAFF)) -> dict:
     p = db.get(Problem, problem_id)
-    if not p:
+    if not p or (not p.ready and user.role != "admin" and p.created_by != user.id):
         raise HTTPException(404, "Problem not found")
     return views.problem(p, _tests(db, problem_id), for_candidate=False)
 

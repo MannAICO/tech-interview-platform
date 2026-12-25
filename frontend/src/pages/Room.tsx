@@ -82,8 +82,8 @@ export default function Room() {
           <Markdown text={d.problem.statement_md} />
           <div className="only-you">
             <div className="small"><b>Only you see this</b></div>
-            <div className="small">Expected: {d.problem.expected_complexity}</div>
-            <div className="small">Hidden tests: {d.problem.hidden_labels?.join(' · ')}</div>
+            {d.problem.expected_complexity && <div className="small">Expected: {d.problem.expected_complexity}</div>}
+            <div className="small">Hidden tests: {d.problem.hidden_labels?.join(' · ') || 'none'}</div>
           </div>
         </aside>
 

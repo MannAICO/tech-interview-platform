@@ -79,13 +79,13 @@ export function Results({ s, showOutput = true }: { s: Submission | null; showOu
         <VerdictBadge s={s} />
         {s.status === 'done' && s.total != null && s.kind !== 'custom' && <span className="muted">{s.passed}/{s.total} tests passed</span>}
         {s.status === 'done' && <span className="muted small">max {fmt.ms(s.max_time_ms)} · {fmt.mb(s.max_memory_kb)}</span>}
-        <span className="muted small right">{s.kind === 'submit' ? 'Submit (all tests)' : s.kind === 'custom' ? 'Your input' : 'Run (examples)'} · {s.language}</span>
+        <span className="muted small right">{s.kind === 'submit' ? 'Submit (all tests)' : s.kind === 'custom' ? 'Your input' : s.kind === 'check' ? 'Checking your tests' : 'Run (examples)'} · {s.language}</span>
       </div>
       {s.message && <div className="err small">{s.message}</div>}
       <div className="tests">
         {s.results.map(r => (
           <div key={r.index} className={`test t-${r.verdict}`}>
-            <button className="test-h" onClick={() => setOpen(open === r.index ? null : r.index)} disabled={!showOutput || r.hidden && !r.stdout && !r.stderr}>
+            <button type="button" className="test-h" onClick={() => setOpen(open === r.index ? null : r.index)} disabled={!showOutput || r.hidden && !r.stdout && !r.stderr}>
               <span className="dot" /> <b>{r.label}</b>{r.hidden && <span className="tag">hidden</span>}
               <span className="small">{VERDICT_TEXT[r.verdict]}</span><span className="muted small right">{fmt.ms(r.time_ms)}</span>
             </button>
