@@ -3,17 +3,17 @@
   "workers": 2,
   "sandbox": "process",
   "machine": "Linux x86_64, 2 CPU cores",
-  "drain_seconds": 191.8,
-  "throughput_per_second": 5.21,
+  "drain_seconds": 264.6,
+  "throughput_per_second": 3.78,
   "queue_wait_ms": {
-    "p50": 106216.1,
-    "p95": 179623.4,
-    "max": 191228.3
+    "p50": 139862.8,
+    "p95": 249216.4,
+    "max": 264152.8
   },
   "run_ms": {
-    "p50": 251.1,
-    "p95": 555.7,
-    "max": 8030.0
+    "p50": 388.3,
+    "p95": 786.8,
+    "max": 8058.5
   },
   "ran_exactly_once": true,
   "all_finished": true,
@@ -25,7 +25,7 @@
     "infinite_loop": 20
   },
   "per_worker": {
-    "vm-30566-0": 513,
-    "vm-30567-1": 487
+    "vm-23432-0": 486,
+    "vm-23433-1": 514
   }
 }

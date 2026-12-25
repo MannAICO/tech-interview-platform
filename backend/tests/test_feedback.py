@@ -72,3 +72,18 @@ def test_feedback_needs_the_right_person_and_some_content(client, staff):
     assert client.get(f"/api/interviews/{iid}/feedback").status_code == 401
     assert client.put(f"/api/interviews/{iid}/feedback", json={"share": True}).status_code == 401
     assert client.put(f"/api/interviews/{iid}/feedback", headers=staff, json={"share": True}).status_code == 422
+
+
+def test_same_code_is_never_called_an_improvement(client, staff):
+    from app.db.models import Submission
+    from app.db.session import session_scope
+    iid, inv = new_interview(client, staff)
+    code = (SOLUTIONS / "two-sum.py").read_text()
+    submit(client, inv, code)
+    submit(client, inv, code)
+    with session_scope() as db:                       # as if the first run had failed because of the platform
+        first = db.query(Submission).filter_by(interview_id=iid).order_by(Submission.id).first()
+        first.passed, first.verdict = 0, "runtime_error"
+    client.post(f"/api/interviews/{iid}/end", headers=staff)
+    c = client.get(f"/api/interviews/{iid}/feedback", headers=staff).json()["content"]
+    assert not any("improved" in x for x in c["went_well"])
