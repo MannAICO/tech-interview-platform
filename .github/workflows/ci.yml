@@ -42,7 +42,7 @@ jobs:
       - name: Build the app image
         run: docker build -t interview-app .
       - name: Sandbox tests inside the app image (the way it runs in production)
-        run: docker run --rm interview-app sh -c "pip install -q pytest pytest-timeout && pytest -q --timeout 120 --noconftest -p no:cacheprovider tests/test_sandbox.py"
+        run: docker run --rm interview-app sh -c "pip install -q pytest pytest-timeout && pytest -q --timeout 120 --noconftest -p no:cacheprovider tests/test_sandbox.py tests/test_python_start.py"
       - name: Build the sandbox image
         run: docker build -f sandbox/Dockerfile -t interview-sandbox:latest .
       - uses: actions/setup-python@v5
