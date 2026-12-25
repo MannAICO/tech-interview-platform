@@ -26,6 +26,8 @@ export interface InterviewRow {
 export interface NoteItem { id: number; kind: 'note' | 'message'; text: string; at: string; author: string }
 export interface Evidence { timeline: string[]; rubric: { area: string; evidence: string[] }[]; stats: Record<string, number>; disclaimer: string; mode: string; guard_removed?: number }
 export interface Evaluation { scores: Record<string, number>; decision: string | null; comment: string; evidence: Evidence | null; decided_by: string | null; decided_at: string | null }
+export interface FeedbackContent { message: string; went_well: string[]; improve: string[]; learn: string[] }
+export interface FeedbackState { content: FeedbackContent; saved: boolean; shared_at: string | null; shared_by: string | null }
 export interface InterviewDetail extends InterviewRow {
   job_description: string; plan: Plan | null; code: string; problem: Problem; submissions: Submission[]; notes: NoteItem[]
   evaluation: Evaluation | null; snapshots: number; presence: Presence

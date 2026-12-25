@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -18,7 +18,7 @@ from ...jobs import queue
 from ...rooms.hub import hub
 from ...sandbox import backends, languages
 from ...security.auth import create_token, current_user, require, verify_password
-from ...services import audit, interviews as svc, problems as problem_svc, views
+from ...services import audit, feedback as feedback_svc, interviews as svc, problems as problem_svc, views
 from ...services.views import now
 
 router = APIRouter(prefix="/api")
@@ -392,6 +392,38 @@ def save_evaluation(interview_id: str, body: EvaluationIn, db: Session = Depends
     audit.record(db, user.id, "evaluation.saved", iv.id, {"decision": body.decision})
     db.commit()
     return interview_detail(db, iv)["evaluation"]
+
+
+Point = Annotated[str, Field(max_length=500)]
+
+
+class FeedbackIn(BaseModel):
+    message: str = Field("", max_length=2000)
+    went_well: list[Point] = Field(default_factory=list, max_length=20)
+    improve: list[Point] = Field(default_factory=list, max_length=20)
+    learn: list[Point] = Field(default_factory=list, max_length=20)
+    share: bool = False
+
+
+@router.get("/interviews/{interview_id}/feedback")
+def get_feedback(interview_id: str, fresh: bool = False, db: Session = Depends(get_db),
+                 user: User = Depends(STAFF)) -> dict:
+    """The saved report, or a draft written from the test results. fresh=true always returns a new draft."""
+    iv = _interview(db, interview_id, user)
+    if iv.status != "completed":
+        raise HTTPException(409, "End the interview before writing feedback")
+    out = feedback_svc.staff_view(db, iv)
+    return {**out, "content": feedback_svc.draft(db, iv)} if fresh else out
+
+
+@router.put("/interviews/{interview_id}/feedback")
+def save_feedback(interview_id: str, body: FeedbackIn, db: Session = Depends(get_db),
+                  user: User = Depends(STAFF)) -> dict:
+    """Save the report. The candidate can read it only when share is true; share=false takes it back."""
+    iv = _interview(db, interview_id, user)
+    feedback_svc.save(db, iv, user, body.model_dump(exclude={"share"}), body.share)
+    db.commit()
+    return feedback_svc.staff_view(db, iv)
 
 
 # --- system -------------------------------------------------------------------------------------------------

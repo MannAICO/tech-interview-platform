@@ -13,7 +13,7 @@ from ...db.models import Note, Problem, Submission, TestCaseRow
 from ...db.session import get_db
 from ...rooms.hub import hub
 from ...security.auth import interview_for_invite
-from ...services import audit, interviews as svc, views
+from ...services import audit, feedback as feedback_svc, interviews as svc, views
 from ...services.views import now
 
 router = APIRouter(prefix="/api/candidate")
@@ -37,6 +37,12 @@ def candidate_view(db: Session, iv) -> dict:
 @router.get("/{token}")
 def view(token: str, db: Session = Depends(get_db)) -> dict:
     return candidate_view(db, interview_for_invite(token, db))
+
+
+@router.get("/{token}/feedback")
+def feedback(token: str, db: Session = Depends(get_db)) -> dict:
+    """After the interview, the same link shows the feedback, once the interviewer has shared it."""
+    return feedback_svc.candidate_view(db, token)
 
 
 class RunIn(BaseModel):

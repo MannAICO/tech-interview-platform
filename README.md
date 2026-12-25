@@ -42,7 +42,10 @@ hiring decision.
    - **Evidence summary:** what happened, grouped by rubric area. Facts only: no scores, no recommendation.
 7. **Replay and decision.** A slider replays the candidate's code over time with runs and submissions marked. The
    interviewer scores four rubric areas and records the decision under their own name.
-8. **System page.** Queue depth, sandbox health, and p50/p95 queue wait and run time.
+8. **Feedback for the candidate.** Rules draft a short report from the candidate's own results: what went well, what to
+   improve and what to learn next. The interviewer edits it and chooses whether to share it. The candidate reads it at
+   the same invite link. Notes, scores, the decision and hidden-test names are never put in the draft.
+9. **System page.** Queue depth, sandbox health, and p50/p95 queue wait and run time.
 
 | Candidate view | Review, replay and the interviewer's decision |
 |---|---|
@@ -51,6 +54,10 @@ hiring decision.
 | Slow solution: hidden large tests time out, copilot asks why | Job description → copilot plan |
 |---|---|
 | ![Slow](docs/screenshots/interviewer-room-slow.png) | ![Plan](docs/screenshots/new-interview.png) |
+
+**Feedback for the candidate: edit on the left, preview on the right**
+
+![Feedback](docs/screenshots/feedback.png)
 
 ## Architecture
 
@@ -162,7 +169,7 @@ Demo candidate link: `/join/demo-candidate-link`.
 **Tests:**
 
 ```bash
-cd backend && pytest -q        # 53 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
+cd backend && pytest -q        # 56 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
 docker build -f sandbox/Dockerfile -t interview-sandbox:latest .
 DOCKER_SANDBOX_TEST=1 pytest tests/test_docker_sandbox.py      # the Docker sandbox (run in CI)
 ```
@@ -191,6 +198,8 @@ run as their own service (`python -m app.jobs.worker`) with `SANDBOX=docker`.
 | `GET` | `/api/interviews/{id}/replay` | staff | Code snapshots and run events |
 | `POST` | `/api/copilot/plan` | staff | Job description → assessment plan |
 | `POST` | `/api/interviews/{id}/copilot/follow-ups`, `/summary` | staff | Follow-up questions; evidence summary |
+| `GET`, `PUT` | `/api/interviews/{id}/feedback` | staff | The candidate's feedback report: draft, edit, share or take back |
+| `GET` | `/api/candidate/{token}/feedback` | invite link | The report, once shared |
 | `PUT` | `/api/interviews/{id}/evaluation` | staff | Rubric scores and decision (after the interview ends) |
 | `GET` | `/api/candidate/{token}` | candidate | The candidate's view (no hidden tests, no notes) |
 | `POST` | `/api/candidate/{token}/run` | candidate | Run examples, custom input, or submit (max 3 queued) |
@@ -211,7 +220,7 @@ backend/app/
   api/routers/ staff.py, candidate.py, live.py (WebSocket)
   services/    interviews.py, views.py (what each side may see), audit.py
 backend/scripts/ bootstrap.py, stress.py
-backend/tests/   53 tests + Docker sandbox tests
+backend/tests/   56 tests + Docker sandbox tests
 frontend/        React + TypeScript: dashboard, new interview, live room, candidate room, review, problems, system
 sandbox/         Dockerfile for the throw-away run container
 ```
