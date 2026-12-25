@@ -169,7 +169,7 @@ Demo candidate link: `/join/demo-candidate-link`.
 **Tests:**
 
 ```bash
-cd backend && pytest -q        # 56 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
+cd backend && pytest -q        # 65 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
 docker build -f sandbox/Dockerfile -t interview-sandbox:latest .
 DOCKER_SANDBOX_TEST=1 pytest tests/test_docker_sandbox.py      # the Docker sandbox (run in CI)
 ```
@@ -220,7 +220,7 @@ backend/app/
   api/routers/ staff.py, candidate.py, live.py (WebSocket)
   services/    interviews.py, views.py (what each side may see), audit.py
 backend/scripts/ bootstrap.py, stress.py
-backend/tests/   56 tests + Docker sandbox tests
+backend/tests/   65 tests + Docker sandbox tests
 frontend/        React + TypeScript: dashboard, new interview, live room, candidate room, review, problems, system
 sandbox/         Dockerfile for the throw-away run container
 ```
