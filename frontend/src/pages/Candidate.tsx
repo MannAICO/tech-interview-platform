@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { api, appConfig, fmt, post, type AppConfig, type CandidateView, type Submission } from '../api'
+import { api, appConfig, fmt, post, type AppConfig, type CandidateView, type FeedbackContent, type Submission } from '../api'
+import { FeedbackReport } from '../components/Feedback'
 import { CodeEditor, Difficulty, Empty, Markdown, Results, Timer } from '../components/ui'
 import { useRoom } from '../useRoom'
 
@@ -67,7 +68,7 @@ export default function Candidate() {
     setMsgs(l => [...l, m]); setText('')
   }
 
-  if (gone) return <div className="login"><div className="login-card"><h1>Interview link</h1><p>{gone}</p></div></div>
+  if (gone) return <Finished token={token!} text={gone} />
   if (!v) return <div className="page"><Empty>Loading your interview…</Empty></div>
   const last = subs[subs.length - 1] ?? null
   const running = last && (last.status === 'queued' || last.status === 'running')
@@ -119,4 +120,20 @@ export default function Candidate() {
       </div>
     </div>
   )
+}
+
+// After the interview, the same link shows the feedback once the interviewer has shared it.
+function Finished({ token, text }: { token: string; text: string }) {
+  const [fb, setFb] = useState<{ ready: boolean; title: string; content: FeedbackContent | null } | null>(null)
+  const [checked, setChecked] = useState(false)
+  const load = () => api(`/api/candidate/${token}/feedback`, {}, false).then(setFb).catch(() => setFb(null))
+  useEffect(() => { load() }, [token])
+  if (fb?.content) return (
+    <div className="login"><div className="login-card wide"><div className="small muted">{fb.title}</div><h1>Your interview feedback</h1><FeedbackReport content={fb.content} /></div></div>)
+  return (
+    <div className="login"><div className="login-card"><h1>{fb ? 'Interview finished' : 'Interview link'}</h1><p>{text}</p>
+      {fb && <><p className="muted">If your interviewer shares feedback, you can read it here. Keep this link.</p>
+        <button className="btn" onClick={() => load().then(() => setChecked(true))}>Check for feedback</button>
+        {checked && <p className="small muted">No feedback has been shared yet.</p>}</>}
+    </div></div>)
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, fmt, parseUtc, post, type Evidence, type InterviewDetail } from '../api'
+import { FeedbackEditor } from '../components/Feedback'
 import { Card, CodeEditor, Empty, Status, VerdictBadge } from '../components/ui'
 
 interface Replay { snapshots: { at: string; problem_id: string; language: string; code: string }[]; events: { at: string; kind: string; verdict: string | null; passed: number | null; total: number | null; id: number }[] }
@@ -101,6 +102,8 @@ export default function Review() {
             <button className="btn primary" disabled={busy || !decision || AREAS.some(a => !scores[a])}>Save evaluation</button>
           </form>)}
       </Card>
+
+      {ended && <FeedbackEditor id={d.id} />}
     </>
   )
 }

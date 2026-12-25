@@ -140,6 +140,16 @@ class Evaluation(Base):
     decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
 
 
+class Feedback(Base):
+    """The page the candidate sees after the interview. Private until the interviewer shares it."""
+    __tablename__ = "feedback"
+    interview_id: Mapped[str] = mapped_column(ForeignKey("interviews.id"), primary_key=True)
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)        # message, went_well, improve, learn
+    shared_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    shared_by: Mapped[Optional[str]] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)

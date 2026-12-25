@@ -174,3 +174,12 @@ label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-w
 .test-edit textarea { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px }
 .form-end { margin-top: 12px }
 .custom-bar { margin-bottom: 12px }
+
+/* feedback report */
+.login-card.wide { max-width: 640px }
+.report { display: flex; flex-direction: column; gap: 10px }
+.report-msg { margin: 0; white-space: pre-wrap }
+.report-s { border-left: 4px solid var(--line); background: #f7f9fc; border-radius: 6px; padding: 10px 14px }
+.report-s h3 { margin: 0 0 4px } .report-s ul { margin: 0; padding-left: 18px } .report-s li { margin: 3px 0; overflow-wrap: anywhere }
+.report-s.good { border-color: #12805c } .report-s.improve { border-color: #c77700 } .report-s.learn { border-color: #3b5bdb }
+.fb .report { margin-top: 6px }
