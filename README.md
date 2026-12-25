@@ -84,7 +84,7 @@ Two layers you can choose between with `SANDBOX=process|docker`:
 | CPU time | `RLIMIT_CPU`, plus a wall-clock limit for sleeping code | same, plus `--cpus` |
 | Memory | `RLIMIT_AS` (problem limit + interpreter overhead) | same, plus a cgroup `--memory` cap |
 | Output / disk | 4 MB output cap, 1 MB file-size limit | same, plus read-only filesystem and a 32 MB `/tmp` |
-| Secrets | empty environment; API and workers are non-dumpable, so same-user code can't read them through `/proc` | runs as `nobody` in a fresh container with no capabilities |
+| Secrets, files, other processes | empty environment; each run gets its own throw-away user id, so it can't read the server's environment, the app's files or reference solutions, or another run; signals to other processes are refused | runs as `nobody` in a fresh container with no capabilities |
 | Kernel attack surface | seccomp blocks `ptrace`, `mount`, `unshare`, `bpf`, `io_uring`, `keyctl`, `perf_event_open`… | same, plus `no-new-privileges` |
 
 The filter is **fail-closed**: if it can't be installed, the code isn't run. After two time-outs in a submission, the
@@ -160,7 +160,7 @@ Demo candidate link: `/join/demo-candidate-link`.
 **Tests:**
 
 ```bash
-cd backend && pytest -q        # 48 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
+cd backend && pytest -q        # 50 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
 docker build -f sandbox/Dockerfile -t interview-sandbox:latest .
 DOCKER_SANDBOX_TEST=1 pytest tests/test_docker_sandbox.py      # the Docker sandbox (run in CI)
 ```
@@ -207,7 +207,7 @@ backend/app/
   api/routers/ staff.py, candidate.py, live.py (WebSocket)
   services/    interviews.py, views.py (what each side may see), audit.py
 backend/scripts/ bootstrap.py, stress.py
-backend/tests/   48 tests + Docker sandbox tests
+backend/tests/   50 tests + Docker sandbox tests
 frontend/        React + TypeScript: dashboard, new interview, live room, candidate room, review, problems, system
 sandbox/         Dockerfile for the throw-away run container
 ```
@@ -215,7 +215,8 @@ sandbox/         Dockerfile for the throw-away run container
 ## Limitations and next steps
 
 - **The `process` sandbox is weaker than Docker.** It relies on seccomp and resource limits inside the worker's own
-  container; it doesn't hide the filesystem (the app's source is readable, though secrets aren't). Use
+  container; it needs the worker to run as root so it can switch users (the Docker image does; started as a normal
+  user, it's for development only), and system files stay readable. Use
   `SANDBOX=docker`, or gVisor/Firecracker for stronger isolation, in production.
 - **One writer in the editor.** The candidate types and the interviewer watches; true two-way editing would need
   CRDTs (for example Yjs).

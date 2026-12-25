@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 
 from ..config import settings
@@ -58,4 +59,6 @@ def status() -> dict:
             ok = False
         return {"backend": "docker", "ready": ok, "detail": "image found" if ok else "sandbox image not found"}
     ok, why = seccomp_available()
+    if ok and os.geteuid() != 0:
+        why = "development only: not running as root, so code runs as the same user as the app"
     return {"backend": "process", "ready": ok, "detail": why}

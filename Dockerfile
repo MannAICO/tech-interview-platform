@@ -16,8 +16,9 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=web /web/dist ./app/static
-RUN useradd --create-home --uid 10001 appuser && chown -R appuser /app
-USER appuser
+# The worker needs root to switch each run to a throw-away user id. /app is closed to everyone else, so candidates'
+# code can't read the source, the reference solutions or the server's environment.
+RUN chmod -R go-rwx /app
 EXPOSE 8000
 # migrate + seed (idempotent), then serve; PORT is set by hosts like Render
 CMD ["sh", "-c", "python -m scripts.bootstrap && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

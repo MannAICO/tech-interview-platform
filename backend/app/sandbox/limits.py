@@ -8,7 +8,7 @@ Three layers, all set in the child process between fork and exec (so they cover 
    - no network: socket() is refused for everything except local Unix sockets
    - no debugging other processes, mounting, namespaces, kernel keyrings, BPF, perf, io_uring
 3. Hygiene: its own process group (so a timeout kills everything), an empty environment, a fresh temp directory,
-   and, when the worker runs as root (Docker image), a switch to the unprivileged `nobody` user.
+   and, when the worker runs as root (Docker image), a switch to a throw-away user id that owns nothing.
 
 The filter is "fail closed": if it can't be installed, the program is not run.
 """
@@ -27,14 +27,14 @@ except Exception:            # libseccomp missing: seccomp_available() reports i
 
 CLONE_THREAD = 0x00010000
 AF_UNIX = 1
-NOBODY = 65534
 
 BLOCKED = ["ptrace", "process_vm_readv", "process_vm_writev", "mount", "umount2", "pivot_root", "chroot",
            "unshare", "setns", "kexec_load", "kexec_file_load", "bpf", "perf_event_open", "keyctl", "add_key",
            "request_key", "userfaultfd", "io_uring_setup", "io_uring_enter", "io_uring_register",
            "personality", "acct", "swapon", "swapoff", "reboot", "init_module", "finit_module",
            "delete_module", "iopl", "ioperm", "settimeofday", "clock_settime", "sethostname", "setdomainname",
-           "fork", "vfork"]
+           "fork", "vfork", "tkill", "pidfd_open", "pidfd_send_signal", "pidfd_getfd", "rt_sigqueueinfo",
+           "rt_tgsigqueueinfo"]
 
 
 @dataclass(frozen=True)
@@ -68,12 +68,16 @@ def _build_filter():
     f.add_rule(deny, "clone", sc.Arg(0, sc.MASKED_EQ, CLONE_THREAD, 0))
     # clone3 passes its flags in memory, which seccomp can't read; "not implemented" makes libc fall back to clone
     f.add_rule(sc.ERRNO(errno.ENOSYS), "clone3")
+    # signals: a program may only signal itself (the filter is built after fork, and exec keeps the same pid)
+    me = os.getpid()
+    for name in ("kill", "tgkill"):
+        f.add_rule(deny, name, sc.Arg(0, sc.NE, me))
     # network: only local Unix sockets
     f.add_rule(sc.ERRNO(errno.EACCES), "socket", sc.Arg(0, sc.NE, AF_UNIX))
     return f
 
 
-def make_preexec(limits: Limits, workdir: str, drop_to_nobody: bool):
+def make_preexec(limits: Limits, workdir: str, run_uid: int | None):
     """Returns the function the child runs between fork and exec. Raising here aborts the exec (fail closed)."""
     def preexec() -> None:
         os.setsid()                                            # own process group, so a timeout can kill it all
@@ -84,10 +88,10 @@ def make_preexec(limits: Limits, workdir: str, drop_to_nobody: bool):
         resource.setrlimit(resource.RLIMIT_NOFILE, (limits.open_files, limits.open_files))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         os.chdir(workdir)
-        if drop_to_nobody:
+        if run_uid is not None:
             os.setgroups([])
-            os.setgid(NOBODY)
-            os.setuid(NOBODY)
+            os.setgid(run_uid)
+            os.setuid(run_uid)
         if sc is None:
             raise RuntimeError("seccomp unavailable")
         _build_filter().load()                                 # also sets no_new_privs
