@@ -137,9 +137,9 @@ workers drain the queue. Measured on the 2-core development machine with the `pr
 |---|---|
 | Jobs run exactly once (none lost, none duplicated) | **1,000 / 1,000** |
 | Verdicts as expected | **1,000 / 1,000** |
-| Time to drain the burst | 191.8 s (**5.2 jobs/s** with 2 workers on 2 cores) |
-| Run time per job, p50 / p95 | **251 ms / 556 ms** (max 8.0 s: an infinite loop hitting its limits) |
-| Work split between workers | 513 / 487 |
+| Time to drain the burst | 264.6 s (**3.8 jobs/s** with 2 workers on 2 cores) |
+| Run time per job, p50 / p95 | **388 ms / 787 ms** (max 8.1 s: an infinite loop hitting its limits) |
+| Work split between workers | 486 / 514 |
 
 Throughput grows with workers and cores; queue wait in a 1,000-job burst is mostly time spent waiting behind other
 jobs, not overhead.
@@ -169,7 +169,7 @@ Demo candidate link: `/join/demo-candidate-link`.
 **Tests:**
 
 ```bash
-cd backend && pytest -q        # 65 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
+cd backend && pytest -q        # 66 tests: sandbox attacks, queue, API, live room, copilot, every reference solution
 docker build -f sandbox/Dockerfile -t interview-sandbox:latest .
 DOCKER_SANDBOX_TEST=1 pytest tests/test_docker_sandbox.py      # the Docker sandbox (run in CI)
 ```
@@ -220,7 +220,7 @@ backend/app/
   api/routers/ staff.py, candidate.py, live.py (WebSocket)
   services/    interviews.py, views.py (what each side may see), audit.py
 backend/scripts/ bootstrap.py, stress.py
-backend/tests/   65 tests + Docker sandbox tests
+backend/tests/   66 tests + Docker sandbox tests
 frontend/        React + TypeScript: dashboard, new interview, live room, candidate room, review, problems, system
 sandbox/         Dockerfile for the throw-away run container
 ```

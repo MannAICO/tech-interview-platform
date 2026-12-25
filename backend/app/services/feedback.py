@@ -66,7 +66,7 @@ def draft(db: Session, iv: Interview) -> dict:
             well.append(f"{p.title}: your code gave the right answer on all {_tests(best.total)}.")
         elif best.passed:
             well.append(f"{p.title}: your code gave the right answer on {best.passed} of {_tests(best.total)}.")
-        if (best.passed or 0) > (mine[0].passed or 0):
+        if (best.passed or 0) > (mine[0].passed or 0) and best.code.strip() != mine[0].code.strip():
             well.append(f"{p.title}: you improved your code, from {mine[0].passed or 0} to {best.passed} tests passed.")
         if best.verdict != "accepted":
             counts: dict[str, int] = {}
