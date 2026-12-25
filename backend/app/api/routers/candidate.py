@@ -49,10 +49,11 @@ class RunIn(BaseModel):
 @router.post("/{token}/run")
 async def run(token: str, body: RunIn, db: Session = Depends(get_db)) -> dict:
     iv = interview_for_invite(token, db)
-    if iv.status == "scheduled":
-        svc.start(db, iv, "candidate")
+    started = iv.status == "scheduled" and svc.start(db, iv, "candidate")
     sub = svc.queue_run(db, iv, iv.problem_id, body.code, body.language, body.kind, body.custom_input, "candidate")
     db.commit()
+    if started:
+        await hub.broadcast(iv.id, {"type": "status", "status": "live", "ends_at": views.ends_at(iv)})
     queued = views.submission(sub, for_candidate=False)
     await hub.broadcast(iv.id, {"type": "submission", "submission": queued},
                         candidate_msg={"type": "submission", "submission": views.submission(sub, for_candidate=True)})

@@ -346,7 +346,8 @@ def system(minutes: int = Query(60, le=1440), db: Session = Depends(get_db), _: 
     since = now() - timedelta(minutes=minutes)
     rows = db.execute(select(Submission.queued_at, Submission.started_at, Submission.finished_at, Submission.worker,
                              Submission.verdict)
-                      .where(Submission.finished_at >= since, Submission.started_at.isnot(None))).all()
+                      .where(Submission.finished_at >= since, Submission.started_at.isnot(None),
+                             Submission.kind != "bench")).all()          # stress-test jobs are reported separately
     wait = [(s - q).total_seconds() * 1000 for q, s, f, w, v in rows]
     run = [(f - s).total_seconds() * 1000 for q, s, f, w, v in rows]
     total = [(f - q).total_seconds() * 1000 for q, s, f, w, v in rows]

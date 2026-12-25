@@ -63,7 +63,9 @@ async def room(ws: WebSocket, interview_id: str):
                     continue
                 last = time.monotonic()
                 code, language = str(msg.get("code", "")), str(msg.get("language", ""))
-                ok = await asyncio.to_thread(_save_code, interview_id, code, language)
+                ok, ends_at = await asyncio.to_thread(_save_code, interview_id, code, language)
+                if ends_at:                                  # the candidate's first keystroke started the clock
+                    await hub.broadcast(interview_id, {"type": "status", "status": "live", "ends_at": ends_at})
                 if ok:
                     await hub.broadcast(interview_id, {"type": "code", "code": code, "language": language,
                                                        "at": views.now().isoformat()}, roles=("interviewer",))
@@ -78,14 +80,13 @@ async def room(ws: WebSocket, interview_id: str):
         await hub.leave(interview_id, member)
 
 
-def _save_code(interview_id: str, code: str, language: str) -> bool:
+def _save_code(interview_id: str, code: str, language: str):
     db = SessionLocal()
     try:
         iv = db.get(Interview, interview_id)
-        if iv.status == "scheduled":
-            svc.start(db, iv, "candidate")
+        started = iv.status == "scheduled" and svc.start(db, iv, "candidate")
         ok = svc.save_code(db, iv, code, language)
         db.commit()
-        return ok
+        return ok, views.ends_at(iv) if started else None
     finally:
         db.close()

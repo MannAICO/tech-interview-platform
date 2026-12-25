@@ -43,8 +43,9 @@ def test_live_room_streams_code_and_results(client, staff):
         assert wi.receive_json()["type"] == "presence"
         assert wi.receive_json()["type"] == "code"
         wc.send_json({"type": "code", "code": FAST, "language": "python"})
-        seen = [wi.receive_json() for _ in range(2)]
+        seen = [wi.receive_json() for _ in range(3)]          # candidate joined, clock started, code
         assert any(m["type"] == "code" and m["code"] == FAST for m in seen)
+        assert any(m["type"] == "status" and m["status"] == "live" and m["ends_at"] for m in seen)
         client.post(f"/api/candidate/{inv}/run", json={"code": FAST, "language": "python", "kind": "run"})
         drain()
 
