@@ -9,6 +9,7 @@ from __future__ import annotations
 import ctypes
 import math
 import os
+import secrets
 import selectors
 import shutil
 import signal
@@ -104,7 +105,7 @@ def _kill_group(proc: subprocess.Popen) -> None:
 
 
 def run_one(argv: list[str], workdir: str, stdin: str, limits: Limits, time_limit_ms: int,
-            drop_to_nobody: bool) -> dict:
+            run_uid: int | None) -> dict:
     """Run once. Returns raw facts: stdout, stderr, exit code / signal, CPU time, peak memory, and why it stopped."""
     wall_limit = time_limit_ms / 1000 * 2 + 1.0           # sleeping programs use no CPU; stop them too
     started = time.monotonic()
@@ -112,7 +113,7 @@ def run_one(argv: list[str], workdir: str, stdin: str, limits: Limits, time_limi
         proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 cwd=workdir, env={"PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8",
                                                   "HOME": workdir, "PYTHONHASHSEED": "0"},
-                                preexec_fn=make_preexec(limits, workdir, drop_to_nobody), close_fds=True)
+                                preexec_fn=make_preexec(limits, workdir, run_uid), close_fds=True)
     except subprocess.SubprocessError as e:                # the limits or the filter couldn't be applied
         return {"stop": "sandbox_failed", "error": str(e)}
     feeder = threading.Thread(target=_feed, args=(proc.stdin, stdin.encode()), daemon=True)
@@ -191,14 +192,18 @@ def run_batch(code: str, language: str, tests: list[TestCase], time_limit_ms: in
     lang = languages.get(language)
     if len(code.encode()) > MAX_CODE_BYTES:
         return BatchResult("system_error", 0, len(tests), 0, 0, message="Code is larger than 64 KB")
-    drop = os.geteuid() == 0
+    # as root: a different throw-away user per batch, so runs can't touch the app, the workers or each other
+    run_uid = 20000 + secrets.randbelow(40000) if os.geteuid() == 0 else None
     workdir = tempfile.mkdtemp(prefix="run-")
     try:
         path = os.path.join(workdir, lang.filename)
         with open(path, "w") as f:
             f.write(code)
-        os.chmod(workdir, 0o755)
-        os.chmod(path, 0o644)
+        if run_uid is not None:
+            os.chown(workdir, 0, run_uid)
+            os.chown(path, 0, run_uid)
+        os.chmod(workdir, 0o750)
+        os.chmod(path, 0o640)
         limits = Limits(cpu_seconds=math.ceil(time_limit_ms / 1000) + 1,
                         address_space_mb=lang.address_space(memory_mb))
         argv = lang.argv(memory_mb)
@@ -208,7 +213,7 @@ def run_batch(code: str, language: str, tests: list[TestCase], time_limit_ms: in
             if timeouts >= MAX_TLE_BEFORE_SKIP:
                 results.append(TestResult(i, "skipped", 0, 0, t.hidden, t.label))
                 continue
-            raw = run_one(argv, workdir, t.input, limits, time_limit_ms, drop)
+            raw = run_one(argv, workdir, t.input, limits, time_limit_ms, run_uid)
             verdict, exit_code = judge(raw, t, time_limit_ms)
             if verdict == "time_limit":
                 timeouts += 1

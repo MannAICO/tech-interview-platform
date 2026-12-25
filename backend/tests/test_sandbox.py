@@ -1,5 +1,7 @@
 """The sandbox must contain hostile code: endless loops, fork bombs, shells, network, memory and output floods."""
 
+import os
+
 import pytest
 
 from app.sandbox.limits import seccomp_available
@@ -59,3 +61,33 @@ def test_normalize_ignores_trailing_whitespace_only():
 
 def test_code_size_limit():
     assert run_batch("#" * 70_000, "python", T, 1000, 128).verdict == "system_error"
+
+
+def _out(code):
+    r = run_batch(code, "python", [TestCase("", None)], 2000, 128)
+    return (r.results[0].stdout + r.results[0].stderr).strip()
+
+
+def test_cannot_signal_other_processes():
+    import subprocess
+    victim = subprocess.Popen(["sleep", "30"])
+    try:
+        assert "PermissionError" in _out(f"import os\nos.kill({victim.pid}, 9)")
+        assert victim.poll() is None
+    finally:
+        victim.kill()
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="user separation needs root, as in the Docker image")
+def test_cannot_read_server_secrets_or_other_runs(tmp_path):
+    import subprocess
+    server = subprocess.Popen(["sleep", "30"], env={"PATH": os.environ["PATH"], "FAKE_SECRET": "db-password"})
+    try:
+        assert "PermissionError" in _out(f"open('/proc/{server.pid}/environ').read()")
+    finally:
+        server.kill()
+    private = tmp_path / "app.py"
+    private.write_text("secret")
+    private.chmod(0o600)
+    assert "PermissionError" in _out(f"open({str(private)!r}).read()")
+    assert _out("import os\nprint(os.getuid())") != _out("import os\nprint(os.getuid())")
