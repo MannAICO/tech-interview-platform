@@ -1,8 +1,12 @@
-# AI Technical Interview Platform
+# Technical Interview Platform
 
 Live coding interviews: the candidate codes in a VS Code–style editor, their code runs in a **secure sandbox**
-against public and hidden tests, the interviewer **watches live**, and an **AI copilot** suggests follow-up questions
-and organises the evidence. **The AI never decides who gets hired: the interviewer does.**
+against public and hidden tests, the interviewer **watches live**, and an **interviewer copilot** suggests follow-up
+questions and organises the evidence. **The copilot never decides who gets hired: the interviewer does.**
+
+**Live demo:** https://tech-interview-platform.onrender.com (free plan: the first visit after a quiet spell can take up
+to a minute to wake up) · **API docs:** [/docs](https://tech-interview-platform.onrender.com/docs) · **Demo sign-in:**
+click *Sign in as interviewer*, or use `interviewer@demo.dev` / `demo1234`
 
 Built with FastAPI, PostgreSQL, WebSockets, React + TypeScript and Monaco. Python and JavaScript are supported for
 candidates.
@@ -35,7 +39,7 @@ hiring decision.
 5. **Live room over WebSockets.** The interviewer sees the candidate's code as they type, results arrive the moment
    they're ready, there's chat, and a countdown. The candidate never sees hidden-test inputs, the interviewer's
    private notes, or the copilot.
-6. **AI interviewer copilot:**
+6. **Interviewer copilot.** It works from rules by default; an OpenAI model can be switched on with a key:
    - **Plan:** paste a job description and it suggests problems from the bank and what to focus on.
    - **Follow-ups:** suggests the next question from the evidence ("Two large hidden tests timed out and your loops
      are nested 2 deep: where's the bottleneck?"), and a harder problem once the current one is solved.
@@ -113,7 +117,7 @@ What the tests throw at it (`tests/test_sandbox.py`, and `tests/test_docker_sand
 | Print `os.environ` | Only `PATH`, `LANG`, `HOME`, `PYTHONHASHSEED` |
 | Read `/etc/shadow`, write files | Permission denied |
 
-## The AI copilot and its guard rails
+## The copilot and its guard rails
 
 The copilot works **offline** (rules over facts the platform already has: test results, timings, and a static look at
 the code with Python's `ast`) and, if `OPENAI_API_KEY` is set, with an LLM given the same facts.
